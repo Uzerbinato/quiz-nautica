@@ -81,6 +81,13 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
 .foot{font-size:12.5px;line-height:1.45;color:var(--muted);padding:4px 2px}
 .linkbtn{border:0;background:none;padding:0;color:var(--accent);font-weight:600;text-decoration:underline;font-size:inherit}
 
+.yield{width:100%;border-collapse:collapse;font-size:15px}
+.yield th{font:600 12px/1.2 var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:right;padding:0 0 6px 10px;white-space:nowrap}
+.yield th:first-child{text-align:left}
+.yield td{padding:8px 0;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.yield td:first-child{text-align:left;white-space:normal;padding-right:10px;font-weight:600}
+.yield tr:nth-child(2) td b,.yield tr:nth-child(3) td b,.yield tr:nth-child(4) td b{color:var(--ok)}
+
 /* Quiz */
 .top{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;margin:-4px -6px 10px}
 .icon{width:44px;height:44px;border:0;background:transparent;border-radius:10px;font-size:22px;line-height:1;color:var(--muted)}
@@ -206,6 +213,11 @@ function home(){
       <div class="label">Quante</div>
       <div class="seg" id="howmany">${[10,20,40,0].map(n=>`<button data-v="${n}" aria-pressed="${p.n===n}">${n||'Tutte'}</button>`).join('')}</div>
       <button class="btn primary" id="train">Inizia l'allenamento</button><div class="muted small" id="avail"></div></section>
+    <section class="card stack"><div><div class="eyebrow">Dove si guadagnano più punti</div><h2 style="font-size:21px;margin-top:4px">Ripasso mirato</h2>
+      <div class="muted small">All'esame ogni argomento pesa un numero fisso di quesiti, ma gli elenchi sono lunghi in modo diverso: dove l'elenco è corto rispetto ai quesiti estratti, ogni domanda studiata rende di più. Stima valida se l'estrazione è casuale.</div></div>
+      <table class="yield"><tr><th>Argomento</th><th>Esame</th><th>Esce 1 su</th></tr>${yieldRows()}</table>
+      <button class="btn primary" id="smart">20 domande mirate</button>
+      <div class="muted small">Stessa ripartizione dell'esame, pescando prima le domande sbagliate e poi quelle mai viste. La risposta esatta compare subito.</div></section>
     <section class="card stack"><div class="row" style="justify-content:space-between"><div><div class="eyebrow">Andamento</div><h2 style="font-size:21px;margin-top:4px"><span class="num">${ok}</span> giuste su <span class="num">${Q.length}</span></h2></div>
       <span class="pill ${wrongAll?'ko':''}">${wrongAll} da ripassare</span></div>
       <div class="bar" style="height:8px;margin:0"><i class="g" style="width:${100*ok/Q.length}%"></i><i class="r" style="width:${100*wrongAll/Q.length}%"></i></div>
@@ -224,10 +236,16 @@ function home(){
   document.getElementById('exam').onclick = startExam;
   document.getElementById('train').onclick = ()=>startTrain(pool());
   document.getElementById('cart').onclick = carteggio;
+  document.getElementById('smart').onclick = startSmart;
   document.getElementById('reset').onclick = ()=>ask('Azzerare i progressi?','Si cancellano le risposte registrate e lo storico delle simulazioni su questo telefono.','Azzera',()=>{ mem.s={}; mem.exams=[]; mem.sess=null; save(); home(); });
   if (mem.sess){ document.getElementById('resume').onclick = ()=>play(); document.getElementById('drop').onclick = ()=>{ mem.sess=null; save(); home(); }; }
   offlineBadge();
 }
+function yieldRows(){ return TOPICS.map((n,c)=>({n,c,r:BYTOPIC[c].length/EXAM_MIX[c]})).sort((x,y)=>x.r-y.r)
+  .map(x=>`<tr><td>${esc(x.n)}</td><td class="num">${EXAM_MIX[x.c]} su 20</td><td class="num"><b>${Math.round(x.r)}</b></td></tr>`).join(''); }
+function startSmart(){ let ids=[]; EXAM_MIX.forEach((n,c)=>{ const rank=i=>{ const s=mem.s[i]; return !s?1:(s[2]?2:0); };
+    ids=ids.concat(shuffle(BYTOPIC[c]).sort((x,y)=>rank(x)-rank(y)).slice(0,n)); });
+  mem.sess={mode:'train', items:shuffle(ids).map(item), pos:0, t:Date.now()}; save(); play(); }
 function pool(){ const p=mem.prefs; let ids=[]; for(const c of p.topics) ids=ids.concat(BYTOPIC[c]);
   if(p.filter==='new') ids=ids.filter(i=>!mem.s[i]); else if(p.filter==='wrong') ids=ids.filter(i=>mem.s[i] && !mem.s[i][2]); return ids; }
 function offlineBadge(){ const el=document.getElementById('off'); if(!el) return;
